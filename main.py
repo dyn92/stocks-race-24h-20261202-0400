@@ -42,6 +42,10 @@ MOM_STOP = 0.015        # stop under the entry close
 MOM_MAXHOLD = 120       # bars
 MAX_POSITIONS = 3
 COOLDOWN = 8            # bars after a sell before the symbol can re-enter
+WINDOW_BARS = 1440      # both windows run 1,440 one-minute bars
+LATE_CUT = 30           # no fresh entries in the last bars of the window:
+                        # a position opened there is flattened at the end
+                        # before either engine's edge can pay its costs
 SLIPPAGE_BPS = 300      # headroom over the latest close for every order
 MIN_NOTIONAL = 1_000_000  # 1 USDC in quote units: the replay's buy floor
 
@@ -152,6 +156,8 @@ def on_batch(state, batch):
 
     # --- entries
     open_slots = MAX_POSITIONS - len(book.held) - len(book.pending)
+    if now >= WINDOW_BARS - LATE_CUT:
+        open_slots = 0
     if open_slots > 0:
         pulse_due = now % MOM_PERIOD == 0 and now > 0
         pulse_pick = None
